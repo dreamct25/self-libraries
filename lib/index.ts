@@ -1,4 +1,4 @@
-// CopyRight © 2021-08 - 2026-02 Alex Chen. Library Language - Typescript Ver 1.7.1
+// CopyRight © 2021-08 - 2026-11 Alex Chen. Library Language - Typescript Ver 1.7.2
 // Work Environment Typescript v6.0.2、ESlint v10.2.1
 //
 // Use in ESModule
@@ -102,7 +102,7 @@ export interface Self extends HTMLElement {
   appendDomText(el: Text): void
   easyAppendDom(orderBy: string, domStr: string): void
   styles(method: stylesMethod, cssType: string, cssParameter: string): Self | undefined
-  getDomStyles(conditionProps: string[]): Record<string, any>
+  getDomStyles(conditionProps: string[]): Record<string, any> | undefined
   getDomPos(): { x: number, y: number, top: number, left: number, right: number, bottom: number, width: number, height: number }
   scrollToPos(scrollSetting: { direction: 'top' | 'left', scrollPos: number, duration: number }): void
   useWillMount(willMountCallBack: (target: HTMLDocument) => void): void
@@ -113,7 +113,7 @@ interface $ { // 更新 2022/06/29
   <T>(target: T extends string ? string : T): Self
   each<T>(item: T[], callBack: (items: T, index: number) => void): void
   maps<T, R>(item: T[], callBack: (items: T, index: number) => R): R[]
-  filter<T>(item: T[], callBack: (items: T) => boolean): T[]
+  filter<T, R>(item: T[], callBack: (items: T) => R): T[]
   find<T>(item: T[], callBack: (items: T) => T | undefined): T | undefined
   sort<T>(item: T[], callBack: (a: T, b: T) => number): T[]
   sum<T>(item: T[], callBack: (a: T, b: T, index?: number, arr?: T[]) => T): T // 更新 2025/04/10 調整為多載
@@ -189,50 +189,62 @@ interface $ { // 更新 2022/06/29
 
 const $: $ = (target) => {
   const self = (typeof target === 'string' ? document.querySelectorAll(target as string).length > 1 ? document.querySelectorAll(target) : document.querySelector(target) : target) as Self
-  self.texts = (txt) => { if (txt !== undefined) { self.textContent = txt } else { return self.textContent } }
-  self.html = (dom) => { if (dom !== undefined) { self.innerHTML = dom } else { return self.innerHTML } }
-  self.addClass = (classText) => { self.classList.add(classText); return self } // 更新方法 2022/03/12 變形為可鏈式寫法
-  self.removeClass = (classText) => { self.classList.remove(classText); return self } // 更新方法 2022/03/12 變形為可鏈式寫法
-  self.toggleClass = (classText) => self.classList.toggle(classText) // 更新方法 2021/09/20
+  self.texts = txt => { if (txt !== undefined) { self.textContent = txt } else { return self.textContent } }
+  self.html = dom => { if (dom !== undefined) { self.innerHTML = dom } else { return self.innerHTML } }
+  self.addClass = classText => { self.classList.add(classText); return self } // 更新方法 2022/03/12 變形為可鏈式寫法
+  self.removeClass = classText => { self.classList.remove(classText); return self } // 更新方法 2022/03/12 變形為可鏈式寫法
+  self.toggleClass = classText => self.classList.toggle(classText) // 更新方法 2021/09/20
   self.on = (eventType, callBack) => { (self as Record<string, any>)[['on', eventType].join('')] = callBack } // 更新方法 2021/09/20
   self.listener = (eventType, callBack) => { self.addEventListener(eventType, callBack as any) }
   self.removeListener = (eventType, callBack) => { self.removeEventListener(eventType, callBack as any) } // 更新方法 2022/01/04
-  self.val = (valTemp) => { if (valTemp !== undefined) { (self as unknown as HTMLInputElement).value = valTemp } else { return (self as unknown as HTMLInputElement).value } }
+  self.val = valTemp => { if (valTemp !== undefined) { (self as unknown as HTMLInputElement).value = valTemp } else { return (self as unknown as HTMLInputElement).value } }
   self.attr = (props, val) => { val !== undefined ? self.setAttribute(props, val) : self.getAttribute(props) }
   self.props = (props, val) => val ? (self as Record<string, any>)[props] = val : (self as Record<string, any>)[props]
-  self.sibling = (num) => (self as unknown as HTMLElement[])[num] // 更新方法 2021/08/31
-  self.child = (num) => (self.children as unknown as HTMLElement[])[num] // 更新方法 2021/08/31
+  self.sibling = num => (self as unknown as HTMLElement[])[num] // 更新方法 2021/08/31
+  self.child = num => (self.children as unknown as HTMLElement[])[num] // 更新方法 2021/08/31
   self.childFirst = () => self.firstElementChild // 更新方法 2021/08/31
   self.childLast = () => self.lastElementChild // 更新方法 2021/08/31
   self.parent = () => self.parentNode // 更新方法 2021/08/31
-  self.appendDom = (el) => { self.append(el) } // 更新方法 2021/09/12
+  self.appendDom = el => { self.append(el) } // 更新方法 2021/09/12
   self.removeDom = () => { self.remove() } // 更新方法 2021/09/12
   self.removeChildDom = childDom => { self.removeChild(childDom) } // 更新方法 2025/10/28
-  self.appendDomText = (el) => self.appendDomText(el) // 更新方法 2021/09/12
+  self.appendDomText = el => self.appendDomText(el) // 更新方法 2021/09/12
   self.easyAppendDom = (orderBy, domStr) => { self.insertAdjacentHTML(orderBy !== 'afterDom' ? 'afterbegin' : 'beforeend', domStr) } // 更新方法 2021/11/25
   self.styles = (method, cssType, cssParameter) => {
     // 更新方法 2021/10/26
     // 更新方法 2022/03/12 變形為可鏈式寫法
     if (!$.includes(['set', 'remove'], method)) {
+
       $.console('error', "First parameter method must use string and keyword is 'set' or 'remove'.")
+
       return
     }
+
     method === 'set' ? self.style.setProperty(cssType, cssParameter) : self.style.removeProperty(cssType)
+
     return self
   }
 
-  self.getDomStyles = (conditionProps) => { // 更新方法 2021/10/26
+  self.getDomStyles = conditionProps => { // 更新方法 2021/10/26
+
     const cssProperty: Record<string, any> = {}
+    
     if (typeof conditionProps !== 'object') {
+      
       $.console('error', 'Parameter must use array.')
-    } else {
-      if (conditionProps.length === 0) {
-        $.console('error', 'Parameter must use array,and css property must in array with string.')
-      } else {
-        $.each<string>(conditionProps, item => cssProperty[item] = getComputedStyle(self as unknown as HTMLElement).getPropertyValue(item))
-        return cssProperty
-      }
+
+      return
     }
+
+    if (conditionProps.length === 0) {
+      
+      $.console('error', 'Parameter must use array,and css property must in array with string.')
+      
+      return
+    }
+
+    $.each<string>(conditionProps, item => cssProperty[item] = getComputedStyle(self as unknown as HTMLElement).getPropertyValue(item))
+
     return cssProperty
   }
 
@@ -247,7 +259,8 @@ const $: $ = (target) => {
     height: self.props('offsetHeight')
   })
 
-  self.scrollToPos = (scrollSetting) => { // 更新方法 2024/08/24
+  self.scrollToPos = scrollSetting => { // 更新方法 2024/08/24
+
     let animateScroll: FrameRequestCallback
     const [keyI, keyII, keyIII] = Object.keys(scrollSetting) as ['direction', 'scrollPos', 'duration']
     const direction: 'scrollTop' | 'scrollLeft' = `scroll${scrollSetting[keyI] === 'top' ? 'Top' : 'Left'}`
@@ -282,30 +295,61 @@ const $: $ = (target) => {
     })()
   }
 
-  self.useWillMount = (willMountCallBack) => { // 更新方法 2022/03/19
+  self.useWillMount = willMountCallBack => { // 更新方法 2022/03/19
+    
     const vm = self
+    
     if (typeof self === 'object') {
+      
       if ($.typeOf(vm, 'HTMLDocument')) {
-        vm.listener('readystatechange', ({ target }) => { (target as HTMLDocument).readyState === 'interactive' && willMountCallBack.call(willMountCallBack, (target as HTMLDocument)) })
-      } else {
-        $.console('error', 'UseWillMount hook just use when selector document.')
-      }
-    } else {
+
+        vm.listener(
+          'readystatechange', 
+          ({ target }) => {
+
+            (target as HTMLDocument).readyState === 'interactive' && 
+            willMountCallBack.call(willMountCallBack, (target as HTMLDocument)) 
+          
+          }
+        )
+        
+        return
+      } 
+
       $.console('error', 'UseWillMount hook just use when selector document.')
+
+      return
     }
+    
+    $.console('error', 'UseWillMount hook just use when selector document.')
   }
 
-  self.useMounted = (useMountedCallBack) => { // 更新方法 2022/03/19
+  self.useMounted = useMountedCallBack => { // 更新方法 2022/03/19
+    
     const vm = self
+    
     if (typeof self === 'object') {
+
       if ($.typeOf(vm, 'HTMLDocument')) {
-        vm.listener('readystatechange', ({ target }) => { (target as HTMLDocument).readyState === 'complete' && useMountedCallBack.call(useMountedCallBack, (target as HTMLDocument)) })
-      } else {
-        $.console('error', 'UseMounted Hook just use when selector document.')
+        
+        vm.listener(
+          'readystatechange', 
+          ({ target }) => { 
+            
+            (target as HTMLDocument).readyState === 'complete' && 
+            useMountedCallBack.call(useMountedCallBack, (target as HTMLDocument)) 
+          }
+        )
+      
+        return
       }
-    } else {
+      
       $.console('error', 'UseMounted Hook just use when selector document.')
+      
+      return
     }
+    
+    $.console('error', 'UseMounted Hook just use when selector document.')
   }
 
   return self
@@ -578,7 +622,7 @@ $.useEventSource = (url, config) => { // 更新方法 2025/10/28
   }
 }
 
-$.elementObserver = (elements, setting, callback) => {
+$.elementObserver = (elements, setting, callback) => { // 更新方法 2026/04/27
 
   const repackSetting: Record<string, any> = {}
 
@@ -624,15 +668,15 @@ class FetchClass { // 更新 FetchClass 類封裝方法內容 2022/03/24
     /**
      * @param {string} method
      * @param {string} url
-     * @param {object} header 追加 hearder 物件 2021/10/21
+     * @param {object} headers 追加 hearder 物件 2021/10/21
      * @param {object} data
      * @param {object} routeParams 追加 routeParams 路由參數 2022/05/01
      * @param {object} queryParams 追加 queryParams 路由參數 2022/11/21
+     * @param {number} timeout 追加 timeout 逾時請求處理參數 (單位毫秒 Ex:1000 = 1秒) 2023/03/08
      * @param {string} contentType
+     * @param {string} returnType 追加 retunType 回傳轉譯 2022/08/26
      * @param {boolean} useFormData 追加 useFormData 是否使用 form 表屬性 2022/04/22
      * @param {boolean} useXMLHttpRequest 追加 useXMLHttpRequest 是否使用 XMLHttpRequest 2022/04/22
-     * @param {number} timeout 追加 timeout 逾時請求處理參數 (單位毫秒 Ex:1000 = 1秒) 2023/03/08
-     * @param {string} retunType 追加 retunType 回傳轉譯 2022/08/26
      * @param {Function} beforePost <= 回呼函式
      * @param {Function} successFn <= 回呼函式
      * @param {Function} excuteDone <= 回調函式 追加方法 2022/03/14
@@ -661,8 +705,8 @@ class FetchClass { // 更新 FetchClass 類封裝方法內容 2022/03/24
     settingParams.useFormData = !!useFormData
 
     if (routeParams) {
-      const [keyName] = $.objDetails(routeParams, 'keys')
-      settingParams.url = `${settingParams.url}/${routeParams[keyName]}`
+      const keyNames = $.objDetails(routeParams, 'keys')
+      settingParams.url = `${settingParams.url}/${$.maps(keyNames, keyName => routeParams[keyName] ).join('/')}`
     }
 
     if (queryParams) {
@@ -689,6 +733,7 @@ class FetchClass { // 更新 FetchClass 類封裝方法內容 2022/03/24
     }
 
     if (!usePromise && !useXMLHttpRequest) {
+
       if (beforePost) {
         beforePost.call(beforePost)
       }
@@ -705,6 +750,7 @@ class FetchClass { // 更新 FetchClass 類封裝方法內容 2022/03/24
     }
 
     if (useXMLHttpRequest) {
+
       if (successFn) {
         $.console('error', 'successFn not necessary parameters.')
         return
@@ -716,6 +762,7 @@ class FetchClass { // 更新 FetchClass 類封裝方法內容 2022/03/24
       }
 
       if (usePromise) {
+
         return this.XMLHttpRequest<T>({
           url: settingParams.url,
           method: settings.method,
@@ -744,6 +791,7 @@ class FetchClass { // 更新 FetchClass 類封裝方法內容 2022/03/24
       // 更新 Promise 導出 Request 成功與錯誤回傳內容 2022/05/01
       // eslint-disable-next-line no-async-promise-executor
       return await new Promise<fetchClassReturnType<T>>(async (resolve) => {
+        
         if (res.status >= 200 && res.status < 400) {
           const result: T = await (res as Record<string, any>)[returnTypeUse]()
 
@@ -780,6 +828,7 @@ class FetchClass { // 更新 FetchClass 類封裝方法內容 2022/03/24
 
     // 更新 Request 成功與錯誤回傳內容 2022/03/14
     try {
+
       if (res.status >= 200 && res.status < 400) {
         const result: T = await (res as Record<string, any>)[returnTypeUse]()
 
@@ -810,7 +859,9 @@ class FetchClass { // 更新 FetchClass 類封裝方法內容 2022/03/24
         type: res.type,
         url: res.url
       }))
+
     } catch (err: any) {
+
       errorFn?.call(errorFn, JSON.parse((err as Error).message))
     }
   }
@@ -829,12 +880,18 @@ class FetchClass { // 更新 FetchClass 類封裝方法內容 2022/03/24
 
     return {
       xhrResponseResult: (callBack: (result: T) => void) => {
+
         xhr.onreadystatechange = () => {
+
           if (xhr.readyState === xhr.DONE && xhr.status >= 200 && xhr.status <= 399) {
+
             try {
+
               const result: T = JSON.parse(xhr.responseText)
               callBack.call(callBack, result)
+
             } catch (err) {
+
               $.console('error', err)
             }
           }
@@ -845,8 +902,11 @@ class FetchClass { // 更新 FetchClass 類封裝方法內容 2022/03/24
         }
       },
       xhrUploadProgress: (callBack: (p: number) => void) => {
+
         xhr.upload.onprogress = (event: ProgressEvent<EventTarget>) => {
+
           if (event.lengthComputable) {
+
             const uploadPercent = 100 * event.loaded / event.total
             callBack.call(callBack, uploadPercent)
           }
@@ -857,6 +917,7 @@ class FetchClass { // 更新 FetchClass 類封裝方法內容 2022/03/24
   }
 
   private static convertFormData (formDataObj: Record<string, any>): FormData {
+
     const formData = new FormData()
 
     $.each($.objDetails(formDataObj, 'entries'), ([key, value]) => { formData.append(key === 'uploadFile' ? 'FileList' : key, value) })
@@ -867,9 +928,9 @@ class FetchClass { // 更新 FetchClass 類封裝方法內容 2022/03/24
   static createBase ({ baseUrl, baseHeaders }: { baseUrl: string, baseHeaders: Record<string, any> }): void { // 更新 fetch 物件組態設定方法 2022/03/24
     // #region
     /** 參數設定
-           * @param {string} baseUrl 固定網址，設定後網址後半部變動部分只須設定 url
-           * @param {object} baseHeaders 固定使用的 headers 內容，如 token、Content-Type 之類的
-           */
+     * @param {string} baseUrl 固定網址，設定後網址後半部變動部分只須設定 url
+     * @param {object} baseHeaders 固定使用的 headers 內容，如 token、Content-Type 之類的
+     */
     // #endregion
     this.baseUrl = baseUrl
     this.baseHeaders = baseHeaders
@@ -877,6 +938,7 @@ class FetchClass { // 更新 FetchClass 類封裝方法內容 2022/03/24
 }
 
 class FetchPromisClass extends FetchClass {
+
   // 更新 Promise 導出 get 方法 2022/05/01
   static get = async <T, useXMLReq>(url: string, setting?: fetchPromiseClassSettingParmasType): Promise<useXMLReq extends false ? fetchClassReturnType<T> : xhrReturnMethodType<T>> =>
     await this.fetchSetting<T, useXMLReq>({ method: 'get', url, ...setting ?? {} }, true)
@@ -996,6 +1058,7 @@ JSON.deepCopy = (obj, weakMap = new WeakMap()) => {
   if ((weakMap as WeakMap<WeakKey, any>).has(obj)) return (weakMap as WeakMap<WeakKey, any>).get(obj)
 
   if (Array.isArray(obj)) {
+
     let arrCopy: any[] = [];
 
     (weakMap as WeakMap<WeakKey, any>).set(obj, arrCopy)
@@ -1017,6 +1080,7 @@ JSON.deepCopy = (obj, weakMap = new WeakMap()) => {
 }
 
 Math.toFixedNum = setting => { // 更新方法 2023/02/07
+  
   if (!setting || !('value' in setting) || !('toFloatPos' in setting)) {
     $.console('error', 'Please use object and with key value pair. ex: { value:100.1,toFloatPos:1 }')
     return
@@ -1037,8 +1101,11 @@ String.prototype.appendDirection = function (direction, pos, txt) { return this[
 String.prototype.range = function (startPos, endPos) { return this.toString().slice(startPos, endPos) } // 更新方法 2022/11/21
 
 String.prototype.format = function (formatStr, ...values) { // 更新方法 2022/06/24
+
   if ($.typeOf(formatStr, 'String') && $.includes(formatStr, '{') && $.includes(formatStr, '}')) {
+
     if (formatStr.split('{').join('').split('}').length - 1 === values.length) {
+      
       let formatStrTemp: string = formatStr
 
       const valuesTemp: Array<{ replaceKey: string, replaceValue: any }> = $.maps(values, (value: any, index: number) => ({ replaceKey: `{${index}}`, replaceValue: value }))
@@ -1049,12 +1116,14 @@ String.prototype.format = function (formatStr, ...values) { // 更新方法 2022
       }).range(valuesTemp.length - 1, valuesTemp.length).join('')
 
       return returnReplaceDoneStr
-    } else {
-      $.console('error', "Can't not find else aguments.")
     }
-  } else {
-    $.console('error', 'First paramter must use type string,if use string must like this ex：abc {0} efg {1}.')
+
+    $.console('error', "Can't not find else aguments.")
+
+    return
   }
+  
+  $.console('error', 'First paramter must use type string,if use string must like this ex：abc {0} efg {1}.')
 
   return undefined
 }
@@ -1104,8 +1173,11 @@ Date.formatCountingTime = function ({ formatTimesTemp, formatType }) {
 
 Date.prototype.getLocalTimeZone = function () { return Math.abs(this.getTimezoneOffset() / 60) } // 更新方法 2023/02/07
 
-Date.prototype.toOptionTimeZoneForISO = function (timeZone) {
-  if (timeZone) { return new Date(+this + (timeZone * 60 * 60 * 1000)).toISOString() } else { $.console('error', 'Lost one parameter in function.') } // 更新方法 2021/03/23
+Date.prototype.toOptionTimeZoneForISO = function (timeZone) { // 更新方法 2021/03/23
+
+  if (timeZone) return new Date(+this + (timeZone * 60 * 60 * 1000)).toISOString()
+  
+  $.console('error', 'Lost one parameter in function.') 
 }
 
 Array.prototype.append = function (item) { this.push(item) } // 更新方法 2021/03/23
